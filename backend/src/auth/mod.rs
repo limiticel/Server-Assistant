@@ -49,3 +49,25 @@ pub fn verify_access_token(token: &str, secret: &str) -> Result<Claims, AppError
     .map(|data| data.claims)
     .map_err(|_| AppError::Unauthorized)
 }
+
+#[cfg(test)]
+mod jwt_tests {
+    use super::{issue_access_token, verify_access_token};
+    use uuid::Uuid;
+
+    #[test]
+    fn access_token_roundtrips() {
+        let user_id = Uuid::new_v4();
+        let secret = "test-secret-please-change";
+        let token = issue_access_token(user_id, "admin", secret).expect("should issue token");
+        let claims = verify_access_token(&token, secret).expect("should verify token");
+        assert_eq!(claims.sub, user_id);
+        assert_eq!(claims.role, "admin");
+    }
+
+    #[test]
+    fn verify_rejects_wrong_secret() {
+        let token = issue_access_token(Uuid::new_v4(), "user", "right-secret").unwrap();
+        assert!(verify_access_token(&token, "wrong-secret").is_err());
+    }
+}

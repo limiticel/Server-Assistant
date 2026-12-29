@@ -898,3 +898,27 @@ fn value_to_string(value: &Value) -> String {
         other => other.to_string(),
     }
 }
+
+#[cfg(test)]
+mod template_tests {
+    use super::render_template;
+    use serde_json::json;
+
+    #[test]
+    fn interpolates_known_params() {
+        let out = render_template("Hello {{name}}, id {{id}}", &json!({"name": "World", "id": 42}));
+        assert_eq!(out, "Hello World, id 42");
+    }
+
+    #[test]
+    fn leaves_unknown_params_untouched() {
+        let out = render_template("{{missing}}", &json!({}));
+        assert_eq!(out, "{{missing}}");
+    }
+
+    #[test]
+    fn null_becomes_empty_string() {
+        let out = render_template("[{{maybe}}]", &json!({"maybe": null}));
+        assert_eq!(out, "[]");
+    }
+}
